@@ -1,9 +1,30 @@
 import type { Metadata, Viewport } from 'next';
+import { getSiteUrl, toAbsoluteUrl } from '@/lib/site';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Tools',
-  description: 'Independent tools for life and work.',
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: 'Life & Work Web Tools — Fast, Private Browser Utilities',
+    template: '%s',
+  },
+  description:
+    'Independent, installable browser tools for file transfer, formatting, encoding, timestamps, UUIDs, and image conversion. Fast, private, and mobile-friendly.',
+  alternates: {
+    canonical: toAbsoluteUrl('/'),
+  },
+  openGraph: {
+    title: 'Life & Work Web Tools — Fast, Private Browser Utilities',
+    description:
+      'Independent, installable browser tools for file transfer, formatting, encoding, timestamps, UUIDs, and image conversion.',
+    url: toAbsoluteUrl('/'),
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Life & Work Web Tools',
+    description: 'Fast, private, installable browser utilities for mobile and desktop.',
+  },
 };
 
 export const viewport: Viewport = {

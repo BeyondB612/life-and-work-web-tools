@@ -10,7 +10,11 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-export function PwaInstallButton() {
+interface PwaInstallButtonProps {
+  appName?: string;
+}
+
+export function PwaInstallButton({ appName = 'File Transfter' }: PwaInstallButtonProps) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIosTip, setShowIosTip] = useState(false);
   const [iosAvailable, setIosAvailable] = useState(false);
@@ -82,7 +86,7 @@ export function PwaInstallButton() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Install File Transfter on iOS</h3>
+                <h3 className="text-sm font-semibold text-white">Install {appName} on iOS</h3>
                 <button
                   type="button"
                   onClick={() => setShowIosTip(false)}
@@ -111,7 +115,7 @@ export function PwaInstallButton() {
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-semibold text-emerald-300">
                     3
                   </span>
-                  <span>Tap &ldquo;Add&rdquo; to launch File Transfter like a native app.</span>
+                  <span>Tap &ldquo;Add&rdquo; to launch {appName} like a native app.</span>
                 </li>
               </ol>
             </div>

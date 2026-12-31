@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
-import { ToolDirectory } from '@/components/ToolDirectory';
+import { ToolIcon } from '@/components/ToolIcon';
+import { toAbsoluteUrl } from '@/lib/site';
+import { getToolsByCategory, tools } from '@/lib/tools';
 
 export default async function HomePage({
   searchParams,
@@ -11,14 +13,93 @@ export default async function HomePage({
     redirect(`/temp-file-transfer/?join=${encodeURIComponent(join)}`);
   }
 
+  const groups = getToolsByCategory();
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Life & Work Web Tools',
+    url: toAbsoluteUrl('/'),
+    itemListElement: tools.map((tool, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: tool.name,
+      url: toAbsoluteUrl(tool.href),
+      description: tool.description,
+    })),
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Tools</h1>
-        <p className="mt-3 text-slate-400">Independent tools for life and work.</p>
-        <p className="mt-2 text-sm text-slate-500">Choose a tool below to get started.</p>
+    <div className="relative flex min-h-dvh flex-col bg-[#090d16]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.12),transparent_65%)]"
+      />
+
+      <main className="safe-top safe-bottom relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mb-10">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {tools.length} Standalone PWA Tools · 100% Client-Side
+          </div>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Life &amp; Work Web Tools
+          </h1>
+          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            Fast, private utilities for desktop and mobile. Every tool runs locally in your browser
+            and can be installed as its own standalone app.
+          </p>
+        </div>
+
+        <div className="space-y-9">
+          {groups.map((group) => (
+            <section key={group.category} aria-labelledby={`cat-${group.category}`}>
+              <h2
+                id={`cat-${group.category}`}
+                className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400"
+              >
+                {group.category}
+              </h2>
+              <ul className="divide-y divide-slate-800/80 overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/50">
+                {group.items.map((tool) => (
+                  <li key={tool.slug}>
+                    <a
+                      href={tool.href}
+                      className="group flex items-center justify-between gap-4 px-4 py-3.5 transition hover:bg-slate-800/60 sm:px-5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <ToolIcon tool={tool} size="md" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-white group-hover:text-emerald-300 sm:text-base">
+                              {tool.name}
+                            </span>
+                            <span className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 sm:inline">
+                              {tool.badge}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-slate-400 sm:text-sm">
+                            {tool.description}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 text-sm text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-emerald-400"
+                        aria-hidden
+                      >
+                        →
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </main>
-      <ToolDirectory />
     </div>
   );
 }

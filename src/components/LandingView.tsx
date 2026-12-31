@@ -92,8 +92,7 @@ export function LandingView({
             Encrypted text &amp; file transfer
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-400 sm:text-base">
-            Create an ephemeral space, share the 6-character code, approve devices with one tap, and
-            stream encrypted text or large files directly across mobile and desktop.
+            Securely share text and files between mobile and desktop.
           </p>
         </div>
 
@@ -145,7 +144,7 @@ export function LandingView({
             <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
               <Laptop className="hidden h-4 w-4 sm:inline" />
               <Smartphone className="h-4 w-4 sm:hidden" />
-              This device:
+              Device ID:
             </span>
             <input
               type="text"
@@ -206,7 +205,7 @@ export function LandingView({
                   type="text"
                   value={joinCode}
                   onChange={(e) => handleCodeInput(e.target.value)}
-                  placeholder="Ab3Xy9"
+                  placeholder="XXXXXX"
                   autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="off"
