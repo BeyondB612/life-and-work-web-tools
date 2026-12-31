@@ -23,6 +23,7 @@ export function ToolDirectory({ currentTool }: { currentTool?: string }) {
               <li key={tool.slug}>
                 <a
                   href={tool.href}
+                  title={tool.title}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
                     isCurrent
@@ -35,7 +36,7 @@ export function ToolDirectory({ currentTool }: { currentTool?: string }) {
                     style={{ backgroundColor: tool.accentHex }}
                     aria-hidden
                   />
-                  {tool.shortName}
+                  {tool.name}
                 </a>
               </li>
             );

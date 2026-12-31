@@ -1,5 +1,5 @@
 import type { Metadata, MetadataRoute } from 'next';
-import { toAbsoluteUrl } from './site';
+import { SITE_NAME, toAbsoluteUrl } from './site';
 import type { ToolDefinition } from './tools';
 
 export function buildToolManifest(tool: ToolDefinition): MetadataRoute.Manifest {
@@ -45,8 +45,9 @@ export function buildToolManifest(tool: ToolDefinition): MetadataRoute.Manifest 
   };
 }
 
-export function buildToolMetadata(tool: ToolDefinition): Metadata {
-  const canonicalUrl = toAbsoluteUrl(tool.href);
+export function buildToolMetadata(tool: ToolDefinition, siteUrl?: string): Metadata {
+  const canonicalUrl = toAbsoluteUrl(tool.href, siteUrl);
+  const ogImageUrl = toAbsoluteUrl(`/og/${tool.slug}.png`, siteUrl);
   const iconsBase = `/${tool.slug}/icons`;
 
   return {
@@ -62,12 +63,23 @@ export function buildToolMetadata(tool: ToolDefinition): Metadata {
       title: tool.title,
       description: tool.description,
       url: canonicalUrl,
+      siteName: SITE_NAME,
+      locale: 'en_US',
       type: 'website',
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: tool.title,
+        },
+      ],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title: tool.title,
       description: tool.description,
+      images: [ogImageUrl],
     },
     appleWebApp: {
       capable: true,
@@ -85,19 +97,69 @@ export function buildToolMetadata(tool: ToolDefinition): Metadata {
   };
 }
 
-export function buildToolJsonLd(tool: ToolDefinition) {
+export function buildToolJsonLd(tool: ToolDefinition, siteUrl?: string) {
+  const toolUrl = toAbsoluteUrl(tool.href, siteUrl);
+  const homeUrl = toAbsoluteUrl('/', siteUrl);
+  const imageUrl = toAbsoluteUrl(`/og/${tool.slug}.png`, siteUrl);
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'WebApplication',
+      '@id': `${toolUrl}#app`,
+      name: tool.name,
+      url: toolUrl,
+      description: tool.description,
+      image: imageUrl,
+      applicationCategory: 'UtilitiesApplication',
+      applicationSubCategory: tool.category,
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires a modern web browser with JavaScript enabled.',
+      isAccessibleForFree: true,
+      inLanguage: 'en',
+      featureList: tool.features.map((feat) => `${feat.label} — ${feat.detail}`),
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${toolUrl}#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: SITE_NAME,
+          item: homeUrl,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: tool.name,
+          item: toolUrl,
+        },
+      ],
+    },
+  ];
+
+  if (tool.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${toolUrl}#faq`,
+      mainEntity: tool.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: tool.name,
-    url: toAbsoluteUrl(tool.href),
-    description: tool.description,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
+    '@graph': graph,
   };
 }

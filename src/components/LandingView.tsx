@@ -10,8 +10,12 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { ROOM_CODE_REGEX } from '@/lib/device';
+import { getToolBySlug } from '@/lib/tools';
 import { PwaInstallButton } from '@/components/PwaRegistrar';
+import { ToolBreadcrumb, ToolDetailsSection } from '@/components/ToolDetailsSection';
 import { ToolDirectory } from '@/components/ToolDirectory';
+
+const fileTransferTool = getToolBySlug('temp-file-transfer');
 
 interface LandingViewProps {
   deviceName: string;
@@ -76,7 +80,7 @@ export function LandingView({
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
           </div>
           <div>
-            <span className="text-base font-semibold tracking-tight text-white">File Transfter</span>
+            <span className="text-base font-semibold tracking-tight text-white">File Transfer</span>
             <span className="ml-2 hidden rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/20 sm:inline">
               E2EE
             </span>
@@ -87,12 +91,15 @@ export function LandingView({
 
       {/* Main Content */}
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 pb-10 pt-2 sm:px-6">
+        <ToolBreadcrumb tool={fileTransferTool} className="mx-auto w-full max-w-2xl" />
+
         <div className="mx-auto mb-7 max-w-xl text-center">
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Encrypted text &amp; file transfer
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-400 sm:text-base">
-            Securely share text and files between mobile and desktop.
+            Securely share text and large files between mobile and desktop with end-to-end
+            encryption and zero server storage.
           </p>
         </div>
 
@@ -104,7 +111,7 @@ export function LandingView({
               <p className="font-semibold">HTTPS Required for End-to-End Encryption</p>
               <p className="mt-0.5 text-xs text-amber-200/80">
                 Browsers disable the Web Crypto API on insecure HTTP origins (other than localhost).
-                Serve File Transfter behind HTTPS via your reverse proxy to enable encryption and PWA
+                Serve File Transfer behind HTTPS via your reverse proxy to enable encryption and PWA
                 install.
               </p>
             </div>
@@ -228,23 +235,7 @@ export function LandingView({
           </form>
         </div>
 
-        {/* Feature Highlights */}
-        <div className="mx-auto mt-8 w-full max-w-2xl rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-4">
-          <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-400 marker:text-emerald-400">
-            <li>
-              <span className="font-medium text-slate-200">Fully encrypted on the client</span>{' '}
-              (AES-256-GCM + ECDH P-256) with no server storage.
-            </li>
-            <li>
-              <span className="font-medium text-slate-200">Host Allow / Deny gate</span> — every
-              joining device must be explicitly approved by the host.
-            </li>
-            <li>
-              <span className="font-medium text-slate-200">Large file secure transfer</span> —
-              streams encrypted chunks directly to disk on desktop and mobile.
-            </li>
-          </ul>
-        </div>
+        <ToolDetailsSection tool={fileTransferTool} className="mx-auto w-full max-w-2xl" />
       </main>
       <ToolDirectory currentTool="temp-file-transfer" />
     </div>

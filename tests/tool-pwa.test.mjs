@@ -3,12 +3,12 @@ import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 import { fileTransferManifest } from '../src/lib/file-transfer-manifest.ts';
-import { getSiteUrl, toAbsoluteUrl } from '../src/lib/site.ts';
-import { tools } from '../src/lib/tools.ts';
+import { getSiteUrl, safeJsonLd, toAbsoluteUrl, toHtmlId } from '../src/lib/site.ts';
+import { TOOL_CATEGORIES, tools } from '../src/lib/tools.ts';
 
-test('File Transfter has a distinct, tool-scoped install identity', () => {
+test('File Transfer has a distinct, tool-scoped install identity', () => {
   const app = fileTransferManifest();
-  assert.equal(app.name, 'File Transfter');
+  assert.equal(app.name, 'File Transfer');
   assert.equal(app.id, '/temp-file-transfer/');
   assert.equal(app.start_url, '/temp-file-transfer/');
   assert.equal(app.scope, '/temp-file-transfer/');
@@ -76,16 +76,82 @@ test('All 11 tools have unique slugs, icons, and isolated scoped service workers
   }
 });
 
-test('Site URL reads NEXT_PUBLIC_SITE_URL without hardcoding external domains', () => {
-  const prev = process.env.NEXT_PUBLIC_SITE_URL;
+test('Site URL resolves env vars and validated proxy headers without hardcoding domains', () => {
+  const prevPublic = process.env.NEXT_PUBLIC_SITE_URL;
+  const prevSite = process.env.SITE_URL;
+  const makeHeaders = (entries) => ({
+    get(name) {
+      return entries[name.toLowerCase()] ?? null;
+    },
+  });
+
   try {
     delete process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.SITE_URL;
     assert.equal(getSiteUrl(), 'http://localhost:3000');
+
+    // Auto-detects reverse-proxy headers when env vars are unset
+    assert.equal(
+      getSiteUrl(
+        makeHeaders({
+          'x-forwarded-host': 'tools.example.org, internal-proxy',
+          'x-forwarded-proto': 'https, http',
+        })
+      ),
+      'https://tools.example.org'
+    );
+    assert.equal(
+      getSiteUrl(makeHeaders({ host: 'localhost:3000' })),
+      'http://localhost:3000'
+    );
+    // Rejects unsafe/malformed host headers
+    assert.equal(
+      getSiteUrl(makeHeaders({ host: 'evil.example/path?x=1' })),
+      'http://localhost:3000'
+    );
+    assert.equal(
+      getSiteUrl(makeHeaders({ host: 'user@evil.example' })),
+      'http://localhost:3000'
+    );
+
+    // NEXT_PUBLIC_SITE_URL overrides headers
     process.env.NEXT_PUBLIC_SITE_URL = 'https://tools.example.org/';
-    assert.equal(getSiteUrl(), 'https://tools.example.org');
+    assert.equal(
+      getSiteUrl(makeHeaders({ host: 'other.example.net' })),
+      'https://tools.example.org'
+    );
     assert.equal(toAbsoluteUrl('/base64/'), 'https://tools.example.org/base64/');
+
+    // SITE_URL takes precedence over NEXT_PUBLIC_SITE_URL
+    process.env.SITE_URL = 'https://canonical.example.com/subpath';
+    assert.equal(getSiteUrl(), 'https://canonical.example.com');
+    assert.equal(
+      toAbsoluteUrl('/base64/', 'https://override.example.net'),
+      'https://override.example.net/base64/'
+    );
   } finally {
-    if (prev === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
-    else process.env.NEXT_PUBLIC_SITE_URL = prev;
+    if (prevPublic === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = prevPublic;
+    if (prevSite === undefined) delete process.env.SITE_URL;
+    else process.env.SITE_URL = prevSite;
+  }
+});
+
+test('SEO metadata constraints, HTML IDs, and JSON-LD escaping are valid across all tools', () => {
+  for (const category of TOOL_CATEGORIES) {
+    const id = toHtmlId('cat', category);
+    assert.match(id, /^cat-[a-z0-9-]+$/);
+  }
+
+  assert.equal(safeJsonLd({ text: '</script><img src=x>' }), '{"text":"\\u003c/script>\\u003cimg src=x>"}');
+
+  for (const tool of tools) {
+    assert.ok(tool.title.length >= 30 && tool.title.length <= 60, `${tool.slug} title length ${tool.title.length} out of SEO range`);
+    assert.ok(
+      tool.description.length >= 120 && tool.description.length <= 160,
+      `${tool.slug} description length ${tool.description.length} out of SEO range`
+    );
+    assert.ok(tool.faqs.length >= 2, `${tool.slug} should include helpful FAQs`);
+    assert.ok(!/transfter/i.test(`${tool.name} ${tool.title} ${tool.description}`), `${tool.slug} contains Transfter typo`);
   }
 });

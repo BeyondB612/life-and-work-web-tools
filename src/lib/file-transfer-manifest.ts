@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export function fileTransferManifest(): MetadataRoute.Manifest {
   return {
-    name: 'File Transfter',
-    short_name: 'File Transfter',
+    name: 'File Transfer',
+    short_name: 'File Transfer',
     description: 'End-to-end encrypted text and large file transfer across mobile and desktop.',
     id: '/temp-file-transfer/',
     start_url: '/temp-file-transfer/',

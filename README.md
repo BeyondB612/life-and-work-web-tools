@@ -1,4 +1,4 @@
-# File Transfter — End-to-End Encrypted Transfer PWA
+# File Transfer — End-to-End Encrypted Transfer PWA
 
 A self-hostable Next.js PWA for transferring **end-to-end encrypted** text and large files (500MB+) between mobile and desktop devices.
 
@@ -21,27 +21,31 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` for the tool directory, or `http://localhost:3000/temp-file-transfer/` for File Transfter.
+Open `http://localhost:3000` for the tool directory, or `http://localhost:3000/temp-file-transfer/` for File Transfer.
 
 ## Adding a tool
 
 Give each tool its own route under `src/app/<tool-slug>/` and add it to `src/lib/tools.ts` to list it at the bottom of the directory and tool landing pages. Keep tool UI and metadata in its own route layout rather than a shared header. For an installable tool, provide a distinct manifest with its own `id`, `start_url`, and `scope`, plus a service worker scoped to that route. Use tool-specific cache names and only remove that tool's old caches.
 
-File Transfter's WebSocket relay remains at `/api/ws`; route-specific app paths do not change the reverse proxy configuration.
+File Transfer's WebSocket relay remains at `/api/ws`; route-specific app paths do not change the reverse proxy configuration.
 
 ## Production Build & Self-Hosting (Plain Node.js)
 
 ```bash
 npm install
 npm run build
-PORT=3000 HOSTNAME=0.0.0.0 npm start
+SITE_URL=https://tools.example.com PORT=3000 HOSTNAME=0.0.0.0 npm start
 ```
 
 Health check endpoint: `GET /api/health`
 
+### SEO & Canonical Origin
+
+Set `SITE_URL` (or `NEXT_PUBLIC_SITE_URL`) at runtime to pin the canonical origin used in `<link rel="canonical">`, Open Graph/Twitter metadata, JSON-LD, `robots.txt`, and `sitemap.xml`. When unset, the server automatically resolves the origin from reverse-proxy headers (`X-Forwarded-Proto`, `X-Forwarded-Host`, and `Host`).
+
 ### Reverse Proxy & HTTPS Note
 
-> **Important:** Modern browsers restrict the **Web Crypto API** (`crypto.subtle`) and **PWA installation** to Secure Contexts (`https://` or `http://localhost`). When self-hosting for mobile/LAN/internet access, put File Transfter behind your reverse proxy with TLS enabled and WebSocket forwarding on `/api/ws`.
+> **Important:** Modern browsers restrict the **Web Crypto API** (`crypto.subtle`) and **PWA installation** to Secure Contexts (`https://` or `http://localhost`). When self-hosting for mobile/LAN/internet access, put File Transfer behind your reverse proxy with TLS enabled and WebSocket forwarding on `/api/ws`.
 
 #### Example: Nginx
 

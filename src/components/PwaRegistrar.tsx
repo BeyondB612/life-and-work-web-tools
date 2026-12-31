@@ -14,7 +14,7 @@ interface PwaInstallButtonProps {
   appName?: string;
 }
 
-export function PwaInstallButton({ appName = 'File Transfter' }: PwaInstallButtonProps) {
+export function PwaInstallButton({ appName = 'File Transfer' }: PwaInstallButtonProps) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIosTip, setShowIosTip] = useState(false);
   const [iosAvailable, setIosAvailable] = useState(false);

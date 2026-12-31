@@ -1,40 +1,80 @@
 import type { Metadata, Viewport } from 'next';
-import { getSiteUrl, toAbsoluteUrl } from '@/lib/site';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, toAbsoluteUrl } from '@/lib/site';
+import { getRequestSiteUrl } from '@/lib/site-server';
 import './globals.css';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
-  title: {
-    default: 'Life & Work Web Tools — Fast, Private Browser Utilities',
-    template: '%s',
-  },
-  description:
-    'Independent, installable browser tools for file transfer, formatting, encoding, timestamps, UUIDs, and image conversion. Fast, private, and mobile-friendly.',
-  alternates: {
-    canonical: toAbsoluteUrl('/'),
-  },
-  icons: {
-    icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/icons/icon.svg', type: 'image/svg+xml' },
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await getRequestSiteUrl();
+  const homeUrl = toAbsoluteUrl('/', siteUrl);
+  const ogImageUrl = toAbsoluteUrl('/og/home.png', siteUrl);
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: SITE_TITLE,
+      template: '%s',
+    },
+    description: SITE_DESCRIPTION,
+    applicationName: SITE_NAME,
+    category: 'technology',
+    keywords: [
+      'web tools',
+      'developer utilities',
+      'offline browser tools',
+      'encrypted file transfer',
+      'json formatter',
+      'base64 encoder',
+      'timestamp converter',
+      'uuid generator',
+      'png to jpg converter',
     ],
-    shortcut: '/favicon.ico',
-    apple: '/icons/icon-192.png',
-  },
-  openGraph: {
-    title: 'Life & Work Web Tools — Fast, Private Browser Utilities',
-    description:
-      'Independent, installable browser tools for file transfer, formatting, encoding, timestamps, UUIDs, and image conversion.',
-    url: toAbsoluteUrl('/'),
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary',
-    title: 'Life & Work Web Tools',
-    description: 'Fast, private, installable browser utilities for mobile and desktop.',
-  },
-};
+    alternates: {
+      canonical: homeUrl,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+        'max-video-preview': -1,
+      },
+    },
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: 'any' },
+        { url: '/icons/icon.svg', type: 'image/svg+xml' },
+        { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      ],
+      shortcut: '/favicon.ico',
+      apple: '/icons/icon-192.png',
+    },
+    openGraph: {
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      url: homeUrl,
+      siteName: SITE_NAME,
+      locale: 'en_US',
+      type: 'website',
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: SITE_TITLE,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      images: [ogImageUrl],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#090d16',

@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 import { PwaInstallButton } from '@/components/PwaRegistrar';
+import { ToolBreadcrumb, ToolDetailsSection } from '@/components/ToolDetailsSection';
 import { ToolDirectory } from '@/components/ToolDirectory';
 import { ToolIcon } from '@/components/ToolIcon';
 import { buildToolJsonLd } from '@/lib/pwa';
+import { safeJsonLd } from '@/lib/site';
+import { getRequestSiteUrl } from '@/lib/site-server';
 import type { ToolDefinition } from '@/lib/tools';
 
 interface ToolShellProps {
@@ -10,14 +13,15 @@ interface ToolShellProps {
   children: ReactNode;
 }
 
-export function ToolShell({ tool, children }: ToolShellProps) {
-  const jsonLd = buildToolJsonLd(tool);
+export async function ToolShell({ tool, children }: ToolShellProps) {
+  const siteUrl = await getRequestSiteUrl();
+  const jsonLd = buildToolJsonLd(tool, siteUrl);
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#090d16]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
 
       {/* Subtle radial glow */}
@@ -43,6 +47,8 @@ export function ToolShell({ tool, children }: ToolShellProps) {
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-10 pt-2 sm:px-6">
+        <ToolBreadcrumb tool={tool} />
+
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{tool.name}</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{tool.description}</p>
@@ -50,18 +56,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
 
         <div className="flex-1">{children}</div>
 
-        {/* Bullet-point Feature Highlights */}
-        {tool.features.length > 0 && (
-          <div className="mt-8 w-full rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-4">
-            <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-400 marker:text-emerald-400">
-              {tool.features.map((feat) => (
-                <li key={feat.label}>
-                  <span className="font-medium text-slate-200">{feat.label}</span> — {feat.detail}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <ToolDetailsSection tool={tool} />
       </main>
 
       <ToolDirectory currentTool={tool.slug} />

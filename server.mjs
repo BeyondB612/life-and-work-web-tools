@@ -45,6 +45,12 @@ const heartbeat = setInterval(() => {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
+  if (url.pathname === '/text-transfter' || url.pathname === '/text-transfter/') {
+    res.writeHead(308, { Location: `/temp-file-transfer/${url.search}` });
+    res.end();
+    return;
+  }
+
   if (url.pathname === '/api/health') {
     const stats = roomManager.getStats();
     res.writeHead(200, { 'Content-Type': 'application/json' });
