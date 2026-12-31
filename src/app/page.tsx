@@ -1,3 +1,4 @@
+import { Hammer } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { ToolIcon } from '@/components/ToolIcon';
 import { toAbsoluteUrl } from '@/lib/site';
@@ -45,9 +46,14 @@ export default async function HomePage({
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             {tools.length} Standalone PWA Tools · 100% Client-Side
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Life &amp; Work Web Tools
-          </h1>
+          <div className="mt-4 flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-400">
+              <Hammer className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Life &amp; Work Web Tools
+            </h1>
+          </div>
           <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
             Fast, private utilities for desktop and mobile. Every tool runs locally in your browser
             and can be installed as its own standalone app.

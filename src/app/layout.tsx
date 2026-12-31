@@ -13,6 +13,15 @@ export const metadata: Metadata = {
   alternates: {
     canonical: toAbsoluteUrl('/'),
   },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: '/icons/icon-192.png',
+  },
   openGraph: {
     title: 'Life & Work Web Tools — Fast, Private Browser Utilities',
     description:
