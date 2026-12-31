@@ -3,6 +3,12 @@ import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 import { fileTransferManifest } from '../src/lib/file-transfer-manifest.ts';
+import {
+  FILE_TRANSFER_APPLE_STARTUP_IMAGES,
+  FILE_TRANSFER_APPLE_TOUCH_ICON_URL,
+  FILE_TRANSFER_SPLASH_SPECS,
+  withFileTransferIosPwaMetadata,
+} from '../src/lib/file-transfer-splash.ts';
 import { getSiteUrl, safeJsonLd, toAbsoluteUrl, toHtmlId } from '../src/lib/site.ts';
 import { TOOL_CATEGORIES, tools } from '../src/lib/tools.ts';
 
@@ -193,4 +199,183 @@ test('SEO metadata constraints, HTML IDs, and JSON-LD escaping are valid across 
     assert.ok(tool.faqs.length >= 2, `${tool.slug} should include helpful FAQs`);
     assert.ok(!/transfter/i.test(`${tool.name} ${tool.title} ${tool.description}`), `${tool.slug} contains Transfter typo`);
   }
+});
+
+test('File Transfer iOS PWA metadata and splash screen PNGs match exact device pixel sizes', async () => {
+  const metadata = withFileTransferIosPwaMetadata({ title: 'File Transfer' }, 'File Transfer');
+  assert.equal(metadata.other?.['apple-mobile-web-app-capable'], 'yes');
+  assert.equal(metadata.appleWebApp?.capable, true);
+  assert.equal(metadata.appleWebApp?.statusBarStyle, 'black-translucent');
+  assert.equal(metadata.appleWebApp?.title, 'File Transfer');
+  assert.equal(metadata.appleWebApp?.startupImage?.length, FILE_TRANSFER_SPLASH_SPECS.length);
+  assert.equal(FILE_TRANSFER_APPLE_STARTUP_IMAGES.length, FILE_TRANSFER_SPLASH_SPECS.length);
+  assert.equal(metadata.icons?.apple?.[0]?.url, FILE_TRANSFER_APPLE_TOUCH_ICON_URL);
+
+  // Verify opaque 180x180 apple-touch-icon.png
+  const touchIconBuf = await readFile(
+    new URL('../public/temp-file-transfer/icons/apple-touch-icon.png', import.meta.url)
+  );
+  assert.equal(touchIconBuf.readUInt32BE(16), 180);
+  assert.equal(touchIconBuf.readUInt32BE(20), 180);
+  assert.equal(touchIconBuf[25], 2, 'apple-touch-icon.png should be opaque RGB (colorType 2)');
+
+  const seenFiles = new Set();
+  for (const spec of FILE_TRANSFER_SPLASH_SPECS) {
+    assert.ok(!seenFiles.has(spec.fileName), `Duplicate splash filename ${spec.fileName}`);
+    seenFiles.add(spec.fileName);
+    assert.match(
+      spec.media,
+      new RegExp(
+        `device-width: ${spec.width}px.*device-height: ${spec.height}px.*-webkit-device-pixel-ratio: ${spec.dpr}.*orientation: ${spec.orientation}`
+      )
+    );
+
+    const pngBuf = await readFile(
+      new URL(`../public/temp-file-transfer/splash/${spec.fileName}`, import.meta.url)
+    );
+    assert.equal(pngBuf.readUInt32BE(16), spec.pixelWidth, `${spec.fileName} width mismatch`);
+    assert.equal(pngBuf.readUInt32BE(20), spec.pixelHeight, `${spec.fileName} height mismatch`);
+    assert.equal(pngBuf[25], 2, `${spec.fileName} should be opaque RGB (colorType 2)`);
+  }
+});
+
+test('File Transfer SW serves cached shell immediately, caches hashed chunks cache-first, and updates atomically', async () => {
+  const listeners = {};
+  const store = new Map();
+  const makeResponse = (body, ok = true) => ({
+    ok,
+    body,
+    clone: () => makeResponse(body, ok),
+    text: async () => body,
+  });
+
+  const cachedShell = makeResponse('<html>old-shell</html>');
+  const cachedChunk = makeResponse('console.log("cached")');
+  store.set('/temp-file-transfer/', cachedShell);
+  store.set('/_next/static/chunks/app/temp-file-transfer/page-1234567890abcdef.js', cachedChunk);
+
+  const keyFor = (req) => {
+    const raw = typeof req === 'string' ? req : req.url;
+    return raw.startsWith('http') ? new URL(raw).pathname + new URL(raw).search : raw;
+  };
+
+  let fetchCalls = [];
+  let resolveSlowNav;
+  const slowNavPromise = new Promise((resolve) => {
+    resolveSlowNav = resolve;
+  });
+
+  const context = {
+    self: {
+      location: { origin: 'https://example.com' },
+      addEventListener: (name, handler) => {
+        listeners[name] = handler;
+      },
+      skipWaiting() {},
+      clients: { claim() {} },
+    },
+    caches: {
+      open: async () => ({
+        match: async (req) => store.get(keyFor(req)),
+        put: async (req, res) => {
+          store.set(keyFor(req), res);
+        },
+        addAll: async () => {},
+      }),
+    },
+    fetch: (req) => {
+      const k = keyFor(req);
+      fetchCalls.push(k);
+      if (k.startsWith('/temp-file-transfer/')) return slowNavPromise;
+      if (k === '/_next/static/chunks/new-abcdef1234567890.js') {
+        return Promise.resolve(makeResponse('console.log("new")'));
+      }
+      if (k === '/_next/static/chunks/broken-abcdef1234567890.js') {
+        return Promise.resolve(makeResponse('', false));
+      }
+      return Promise.resolve(makeResponse('ok'));
+    },
+    URL,
+  };
+
+  const swCode = await readFile(
+    new URL('../public/temp-file-transfer/sw.js', import.meta.url),
+    'utf8'
+  );
+  vm.runInNewContext(swCode, context);
+
+  // 1. Navigation with ?join= query returns cached shell immediately without waiting for network
+  let navResponsePromise;
+  let bgWaitPromise;
+  listeners.fetch({
+    request: {
+      method: 'GET',
+      mode: 'navigate',
+      url: 'https://example.com/temp-file-transfer/?join=AbC123',
+    },
+    respondWith: (p) => {
+      navResponsePromise = p;
+    },
+    waitUntil: (p) => {
+      bgWaitPromise = p;
+    },
+  });
+
+  const immediateRes = await navResponsePromise;
+  assert.equal(immediateRes.body, '<html>old-shell</html>');
+
+  // Complete background nav with fresh HTML referencing a new hashed chunk -> atomic update succeeds
+  resolveSlowNav(
+    makeResponse(
+      '<html><script src="/_next/static/chunks/new-abcdef1234567890.js"></script></html>'
+    )
+  );
+  await bgWaitPromise;
+  assert.equal(store.get('/temp-file-transfer/').body.includes('new-abcdef1234567890.js'), true);
+  assert.equal(store.has('/_next/static/chunks/new-abcdef1234567890.js'), true);
+
+  // 2. Cache-first for already-cached hashed asset does not trigger redundant network fetch
+  fetchCalls = [];
+  let chunkPromise;
+  listeners.fetch({
+    request: {
+      method: 'GET',
+      mode: 'no-cors',
+      url: 'https://example.com/_next/static/chunks/app/temp-file-transfer/page-1234567890abcdef.js',
+    },
+    respondWith: (p) => {
+      chunkPromise = p;
+    },
+  });
+  const chunkRes = await chunkPromise;
+  assert.equal(chunkRes, cachedChunk);
+  assert.equal(fetchCalls.length, 0);
+
+  // 3. Atomic protection: if a referenced chunk fails to fetch, existing shell is preserved
+  const shellBeforeFailure = store.get('/temp-file-transfer/');
+  context.fetch = (req) => {
+    const k = keyFor(req);
+    if (k.startsWith('/temp-file-transfer/')) {
+      return Promise.resolve(
+        makeResponse(
+          '<html><script src="/_next/static/chunks/broken-abcdef1234567890.js"></script></html>'
+        )
+      );
+    }
+    return Promise.resolve(makeResponse('', false));
+  };
+  let bgFailPromise;
+  listeners.fetch({
+    request: {
+      method: 'GET',
+      mode: 'navigate',
+      url: 'https://example.com/temp-file-transfer/',
+    },
+    respondWith: () => {},
+    waitUntil: (p) => {
+      bgFailPromise = p;
+    },
+  });
+  await bgFailPromise;
+  assert.equal(store.get('/temp-file-transfer/'), shellBeforeFailure);
 });

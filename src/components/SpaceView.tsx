@@ -34,9 +34,14 @@ import {
   PendingJoinRequest,
   TransferProgress,
 } from '@/lib/protocol';
+import dynamic from 'next/dynamic';
 import { PendingRequests } from '@/components/PendingRequests';
-import { ShareModal } from '@/components/ShareModal';
 import { PwaInstallButton } from '@/components/PwaRegistrar';
+
+const ShareModal = dynamic(
+  () => import('@/components/ShareModal').then((mod) => mod.ShareModal),
+  { ssr: false }
+);
 
 interface SpaceViewProps {
   roomCode: string;

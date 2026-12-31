@@ -78,10 +78,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: '#090d16',
+  colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
+
+const CRITICAL_DARK_SHELL_CSS =
+  'html,body{background-color:#090d16;color:#f1f5f9;margin:0;color-scheme:dark;}';
 
 export default function RootLayout({
   children,
@@ -89,8 +93,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark h-full">
-      <body className="h-full bg-[#090d16] text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+    <html
+      lang="en"
+      className="dark h-full"
+      style={{ backgroundColor: '#090d16', colorScheme: 'dark' }}
+    >
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: CRITICAL_DARK_SHELL_CSS }} />
+      </head>
+      <body
+        className="h-full bg-[#090d16] text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200"
+        style={{ backgroundColor: '#090d16' }}
+      >
         {children}
       </body>
     </html>

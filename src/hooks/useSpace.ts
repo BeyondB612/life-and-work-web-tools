@@ -107,7 +107,24 @@ export function useSpace() {
     setDeviceName(getOrCreateDeviceId());
     setCryptoSupported(isCryptoAvailable());
     setFsAccessSupported(supportsDiskStreaming());
-    void cleanupOpfsTempFiles();
+
+    const runCleanup = () => {
+      void cleanupOpfsTempFiles();
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(runCleanup, { timeout: 2000 });
+      return () => {
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = window.setTimeout(runCleanup, 1500);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, []);
 
   const updateDeviceName = useCallback((name: string) => {

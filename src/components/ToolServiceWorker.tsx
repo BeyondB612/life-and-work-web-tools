@@ -49,25 +49,37 @@ export function ToolServiceWorker({
       return;
     }
 
-    void navigator.serviceWorker
-      .register(scriptUrl, { scope })
-      .then(async () => {
-        if (!cleanupLegacyRootWorker) return;
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(
-          registrations.map((registration) => {
-            const worker = registration.active ?? registration.waiting ?? registration.installing;
-            if (
-              registration.scope === `${window.location.origin}/` &&
-              worker?.scriptURL === `${window.location.origin}/sw.js`
-            ) {
-              return registration.unregister();
-            }
-            return undefined;
-          })
-        );
-      })
-      .catch(() => {});
+    const registerWorker = () => {
+      void navigator.serviceWorker
+        .register(scriptUrl, { scope })
+        .then(async () => {
+          if (!cleanupLegacyRootWorker) return;
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(
+            registrations.map((registration) => {
+              const worker = registration.active ?? registration.waiting ?? registration.installing;
+              if (
+                registration.scope === `${window.location.origin}/` &&
+                worker?.scriptURL === `${window.location.origin}/sw.js`
+              ) {
+                return registration.unregister();
+              }
+              return undefined;
+            })
+          );
+        })
+        .catch(() => {});
+    };
+
+    if (document.readyState === 'complete') {
+      registerWorker();
+      return;
+    }
+
+    window.addEventListener('load', registerWorker, { once: true });
+    return () => {
+      window.removeEventListener('load', registerWorker);
+    };
   }, [slug, cleanupLegacyRootWorker]);
 
   return null;

@@ -1,11 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useState } from 'react';
 import { useSpace } from '@/hooks/useSpace';
 import { LandingView } from '@/components/LandingView';
-import { WaitingView } from '@/components/WaitingView';
-import { SpaceView } from '@/components/SpaceView';
 import { ROOM_CODE_REGEX } from '@/lib/device';
+
+function DarkTransitionFallback() {
+  return (
+    <div
+      className="flex min-h-dvh items-center justify-center bg-[#090d16] text-sm text-slate-400"
+      role="status"
+      aria-live="polite"
+    >
+      Loading space...
+    </div>
+  );
+}
+
+const loadWaitingView = () => import('@/components/WaitingView');
+const loadSpaceView = () => import('@/components/SpaceView');
+
+const WaitingView = dynamic(() => loadWaitingView().then((mod) => mod.WaitingView), {
+  ssr: false,
+  loading: DarkTransitionFallback,
+});
+
+const SpaceView = dynamic(() => loadSpaceView().then((mod) => mod.SpaceView), {
+  ssr: false,
+  loading: DarkTransitionFallback,
+});
 
 export function FileTransferClient() {
   const space = useSpace();
@@ -19,6 +43,23 @@ export function FileTransferClient() {
       setInitialJoinCode(join);
     }
   }, []);
+
+  const handleCreateSpace = useCallback(
+    (name: string) => {
+      void loadSpaceView();
+      space.createSpace(name);
+    },
+    [space]
+  );
+
+  const handleJoinSpace = useCallback(
+    (code: string, name: string) => {
+      void loadWaitingView();
+      void loadSpaceView();
+      space.joinSpace(code, name);
+    },
+    [space]
+  );
 
   if (space.phase === 'waiting') {
     return (
@@ -69,8 +110,8 @@ export function FileTransferClient() {
         space.setErrorMessage(null);
         space.setStatusNotice(null);
       }}
-      onCreateSpace={space.createSpace}
-      onJoinSpace={space.joinSpace}
+      onCreateSpace={handleCreateSpace}
+      onJoinSpace={handleJoinSpace}
     />
   );
 }

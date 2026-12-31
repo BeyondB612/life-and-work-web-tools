@@ -32,4 +32,21 @@ test('legacy /text-transfter route permanently redirects to /temp-file-transfer/
   const globalHeaders = headers.find((entry) => entry.source === '/(.*)')?.headers ?? [];
   assert.ok(globalHeaders.some((h) => h.key === 'X-Content-Type-Options' && h.value === 'nosniff'));
   assert.ok(globalHeaders.some((h) => h.key === 'Referrer-Policy'));
+
+  // Ensure metadata tags are rendered directly in <head> for iOS Safari & normal browsers
+  assert.ok(config.htmlLimitedBots instanceof RegExp);
+  assert.equal(
+    config.htmlLimitedBots.test(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1'
+    ),
+    true
+  );
+
+  const splashHeaders =
+    headers.find((entry) => entry.source === '/temp-file-transfer/splash/:path*')?.headers ?? [];
+  assert.ok(
+    splashHeaders.some(
+      (h) => h.key === 'Cache-Control' && h.value.includes('immutable') && h.value.includes('max-age=31536000')
+    )
+  );
 });
