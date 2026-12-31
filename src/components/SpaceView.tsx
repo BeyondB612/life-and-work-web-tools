@@ -85,6 +85,22 @@ export function SpaceView({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedItemId, setCopiedItemId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [prevPendingIds, setPrevPendingIds] = useState<string[]>(() =>
+    pendingRequests.map((req) => req.id)
+  );
+
+  // Dismiss the QR modal when a new join request brings up the permission panel
+  const currentPendingIds = pendingRequests.map((req) => req.id);
+  if (
+    currentPendingIds.length !== prevPendingIds.length ||
+    currentPendingIds.some((id, index) => id !== prevPendingIds[index])
+  ) {
+    const prevIdSet = new Set(prevPendingIds);
+    if (isHost && showShare && currentPendingIds.some((id) => !prevIdSet.has(id))) {
+      setShowShare(false);
+    }
+    setPrevPendingIds(currentPendingIds);
+  }
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);

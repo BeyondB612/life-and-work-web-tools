@@ -1,10 +1,24 @@
-# File Transfer — End-to-End Encrypted Transfer PWA
+# Life and Work Web Tools
 
-A self-hostable Next.js PWA for transferring **end-to-end encrypted** text and large files (500MB+) between mobile and desktop devices.
+A self-hostable collection of everyday browser tools, from **end-to-end encrypted file sharing** to code formatting, text encoding, and image conversion.
 
-## Features
+**Every tool is installable directly from your browser.** Use any tool immediately on the web, or install just the tools you want as standalone Progressive Web Apps (PWAs). No app store or separate app download required.
 
-- **PWA Installable** on iOS, Android, Windows, macOS, and Linux (tool-specific manifest and Service Worker).
+## Install any tool
+
+Open the tool you want in a supported browser and choose **Install** or **Add to Home Screen**. On iPhone and iPad, open the tool in Safari and select **Share → Add to Home Screen**. Each tool gets its own icon and opens directly to that tool.
+
+## What's included
+
+- **Transfer & sharing:** Send encrypted text and large files (500MB+) between phones and computers.
+- **Formatters & minifiers:** Format and validate JSON, format HTML, minify CSS, and beautify JavaScript.
+- **Encoders & text:** Encode or decode Base64 and URLs, or escape text for use in code.
+- **Generators & converters:** Generate UUIDs, convert timestamps, and convert PNG images to JPG.
+
+The utilities process data locally in your browser and support offline use. File Transfer needs a connection to the relay server to send and receive data.
+
+## File Transfer features
+
 - **6-Character Space Codes (`0-9A-Za-z`)**: Cryptographically random, case-sensitive codes with copyable invite links (`/temp-file-transfer/?join=CODE`) and locally generated QR codes (zero external API calls). Older `/?join=CODE` links continue to work.
 - **Host Allow / Deny Gate**: Every joining device waits for explicit host approval (`Allow` / `Deny`) with a matching `XX-XX-XX` Safety Code to verify key exchange.
 - **Multi-Device Ephemeral Spaces**: Approve multiple devices, remove/kick devices (automatically rotates the AES-256-GCM room key), and close the space immediately when the host leaves.
@@ -25,7 +39,7 @@ Open `http://localhost:3000` for the tool directory, or `http://localhost:3000/t
 
 ## Adding a tool
 
-Give each tool its own route under `src/app/<tool-slug>/` and add it to `src/lib/tools.ts` to list it at the bottom of the directory and tool landing pages. Keep tool UI and metadata in its own route layout rather than a shared header. For an installable tool, provide a distinct manifest with its own `id`, `start_url`, and `scope`, plus a service worker scoped to that route. Use tool-specific cache names and only remove that tool's old caches.
+Give each tool its own route under `src/app/<tool-slug>/` and add it to `src/lib/tools.ts` to list it at the bottom of the directory and tool landing pages. Keep tool UI and metadata in its own route layout rather than a shared header. To keep every tool independently installable, provide a distinct manifest with its own `id`, `start_url`, and `scope`, plus a service worker scoped to that route. Use tool-specific cache names and only remove that tool's old caches.
 
 File Transfer's WebSocket relay remains at `/api/ws`; route-specific app paths do not change the reverse proxy configuration.
 

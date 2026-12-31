@@ -73,6 +73,45 @@ test('All 11 tools have unique slugs, icons, and isolated scoped service workers
       },
     });
     assert.equal(intercepted, false, `${tool.slug} SW must not intercept navigations outside its scope`);
+
+    // Unhashed Next.js dev chunks must never be served from SW cache
+    for (const devUrl of [
+      `https://example.com/_next/static/chunks/app/${tool.slug}/layout.js`,
+      'https://example.com/_next/static/chunks/webpack.js?v=123',
+      'https://example.com/_next/static/css/app/layout.css',
+      'https://example.com/_next/static/development/_buildManifest.js',
+      'https://example.com/_next/static/webpack/1234567890abcdef.webpack.hot-update.js',
+    ]) {
+      let interceptedDev = false;
+      listeners.fetch({
+        request: { method: 'GET', mode: 'no-cors', url: devUrl },
+        respondWith: () => {
+          interceptedDev = true;
+        },
+      });
+      assert.equal(interceptedDev, false, `${tool.slug} SW must not intercept dev asset ${devUrl}`);
+    }
+
+    // Content-hashed production Next.js assets remain cached for offline PWA support
+    context.caches.open = async () => ({
+      match: async () => ({ ok: true }),
+      put: async () => {},
+    });
+    context.fetch = async () => ({ ok: true, clone: () => ({}) });
+    for (const prodUrl of [
+      `https://example.com/_next/static/chunks/app/${tool.slug}/layout-83c6a63e32eb3870.js`,
+      'https://example.com/_next/static/css/27fc157d2697c283.css',
+    ]) {
+      let interceptedProd = false;
+      listeners.fetch({
+        request: { method: 'GET', mode: 'no-cors', url: prodUrl },
+        respondWith: (promise) => {
+          interceptedProd = true;
+          void promise;
+        },
+      });
+      assert.equal(interceptedProd, true, `${tool.slug} SW should cache hashed prod asset ${prodUrl}`);
+    }
   }
 });
 

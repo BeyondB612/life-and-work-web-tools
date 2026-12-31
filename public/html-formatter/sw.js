@@ -1,6 +1,20 @@
 const CACHE_PREFIX = 'html-formatter-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const APP_SHELL = ['/html-formatter/', '/html-formatter/manifest.webmanifest', '/html-formatter/icons/icon-192.png', '/html-formatter/icons/icon-512.png'];
+const HASHED_ASSET_RE = /(?:^|[-.])[0-9a-f]{12,}(?:[-.][a-z0-9]+)*\.[a-z0-9]+$/i;
+
+function isHashedNextAsset(pathname) {
+  if (
+    !pathname.startsWith('/_next/static/') ||
+    pathname.startsWith('/_next/static/development/') ||
+    pathname.startsWith('/_next/static/webpack/') ||
+    pathname.includes('.hot-update.')
+  ) {
+    return false;
+  }
+  const fileName = pathname.slice(pathname.lastIndexOf('/') + 1);
+  return HASHED_ASSET_RE.test(fileName);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -45,7 +59,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (
-    url.pathname.startsWith('/_next/static/') ||
+    isHashedNextAsset(url.pathname) ||
     url.pathname.startsWith('/html-formatter/icons/') ||
     url.pathname === '/html-formatter/manifest.webmanifest'
   ) {

@@ -16,6 +16,38 @@ export function ToolServiceWorker({
 
     const scope = `/${slug}/`;
     const scriptUrl = `/${slug}/sw.js`;
+    const expectedScope = `${window.location.origin}${scope}`;
+
+    if (process.env.NODE_ENV !== 'production') {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then(async (registrations) => {
+          await Promise.all(
+            registrations.map((registration) => {
+              const worker = registration.active ?? registration.waiting ?? registration.installing;
+              const isToolScope = registration.scope === expectedScope;
+              const isLegacyRoot =
+                cleanupLegacyRootWorker &&
+                registration.scope === `${window.location.origin}/` &&
+                worker?.scriptURL === `${window.location.origin}/sw.js`;
+              if (isToolScope || isLegacyRoot) {
+                return registration.unregister();
+              }
+              return undefined;
+            })
+          );
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(
+              keys
+                .filter((key) => key.startsWith(`${slug}-shell-`))
+                .map((key) => caches.delete(key))
+            );
+          }
+        })
+        .catch(() => {});
+      return;
+    }
 
     void navigator.serviceWorker
       .register(scriptUrl, { scope })

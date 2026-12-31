@@ -4,7 +4,7 @@
   "private": true,
   "description": "End-to-end encrypted text and file transfer PWA",
   "scripts": {
-    "dev": "node server.mjs",
+    "dev": "cross-env NODE_ENV=development node server.mjs",
     "build": "next build",
     "start": "cross-env NODE_ENV=production node server.mjs",
     "lint": "eslint .",
